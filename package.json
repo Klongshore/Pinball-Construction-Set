@@ -1,0 +1,11 @@
+{
+  "name": "tinkertilt",
+  "version": "1.0.0",
+  "description": "Tinkertilt: build your own pinball tables and play them in the browser.",
+  "private": true,
+  "scripts": {
+    "test": "node --test \"test/*.test.js\"",
+    "page": "node tools/build-page.js"
+  },
+  "license": "MIT"
+}

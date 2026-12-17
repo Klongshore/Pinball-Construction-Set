@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Tinkertilt: build and play your own pinball tables</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="bar">
+  <div class="brand"><span class="cog" aria-hidden="true">&#9881;</span> Tinkertilt</div>
+  <div class="modes" role="tablist">
+    <button id="modePlay" role="tab" aria-selected="true">Play</button>
+    <button id="modeBuild" role="tab" aria-selected="false">Build</button>
+  </div>
+  <label class="pick">Table
+    <select id="tablePick" aria-label="Choose a table"></select>
+  </label>
+  <div class="tools">
+    <button id="newGameBtn" title="Start a new game (N)">New game</button>
+    <button id="pauseBtn" title="Pause (P)">Pause</button>
+    <button id="muteBtn" title="Sound on or off (M)">Sound: on</button>
+    <button id="helpBtn" title="How to play and build">Help</button>
+  </div>
+</header>
+
+<main id="main">
+  <aside id="buildPanel" class="panel" hidden>
+    <h2>Parts</h2>
+    <p class="hint">Pick a part, then click the table to place it.</p>
+    <div id="palette" class="palette"></div>
+
+    <h2>Selected part</h2>
+    <div id="selInfo" class="sel-info">Nothing selected. Click a part on the table.</div>
+    <div class="row">
+      <button id="turnLeftBtn" title="Turn left (Q)">&#8634; Turn</button>
+      <button id="turnRightBtn" title="Turn right (E)">Turn &#8635;</button>
+      <button id="flipBtn" title="Mirror left to right (F)">Mirror</button>
+      <button id="copyBtn" title="Make a copy (D)">Copy</button>
+      <button id="removeBtn" title="Remove (Delete)" class="danger">Remove</button>
+    </div>
+
+    <h2>Table</h2>
+    <label class="field">Name <input id="nameInput" maxlength="40" autocomplete="off"></label>
+    <label class="field">Paint
+      <select id="themeSelect"></select>
+    </label>
+    <label class="check"><input type="checkbox" id="gridCheck" checked> Snap to grid (G)</label>
+    <div class="row">
+      <button id="undoBtn" title="Undo (Ctrl+Z)">Undo</button>
+      <button id="redoBtn" title="Redo (Ctrl+Y)">Redo</button>
+      <button id="blankBtn" title="Start again from an empty table">Start blank</button>
+    </div>
+    <div class="row">
+      <button id="testBtn" class="primary" title="Try the table (T)">Test play</button>
+      <button id="saveBtn" title="Save to this browser">Save</button>
+    </div>
+    <div class="row">
+      <button id="shareBtn" title="Get text you can send to a friend">Share as text</button>
+      <button id="importBtn" title="Load a table from shared text">Load from text</button>
+    </div>
+    <div class="row"><button id="deleteSavedBtn" class="danger" hidden>Delete saved copy</button></div>
+    <p id="buildStatus" class="status" role="status" aria-live="polite"></p>
+  </aside>
+
+  <section id="stage">
+    <canvas id="board" aria-label="Pinball table"></canvas>
+    <div id="testBanner" class="banner" hidden>Testing your table. Press Esc or B to go back to building.</div>
+    <div id="pauseCover" class="cover" hidden><div>Paused<br><small>Press P or click Pause to carry on</small></div></div>
+    <div id="touchPad" class="touchpad" hidden>
+      <button id="touchLeft" aria-label="Left paddle">&#9664;</button>
+      <button id="touchLaunch" aria-label="Launch">Launch</button>
+      <button id="touchRight" aria-label="Right paddle">&#9654;</button>
+    </div>
+  </section>
+
+  <aside id="playPanel" class="panel">
+    <div id="tableTitle" class="table-title"></div>
+    <div class="score-box">
+      <div class="label">Score</div>
+      <div id="scoreOut" class="score">0</div>
+    </div>
+    <div class="stats">
+      <div><span class="label">Ball</span> <span id="ballOut">1 of 3</span></div>
+      <div><span class="label">Bonus</span> <span id="bonusOut">0 &times; 1</span></div>
+    </div>
+    <h2>Best scores</h2>
+    <ol id="bestOut" class="best"></ol>
+    <h2>Controls</h2>
+    <ul class="keys">
+      <li><kbd>Z</kbd> or <kbd>&larr;</kbd> left paddle</li>
+      <li><kbd>/</kbd> or <kbd>&rarr;</kbd> right paddle</li>
+      <li>Hold <kbd>Space</kbd> or <kbd>&darr;</kbd>, then let go to launch</li>
+      <li><kbd>P</kbd> pause, <kbd>M</kbd> sound, <kbd>N</kbd> new game</li>
+      <li>Mouse or touch: left or right half of the table for the paddles, the launch lane to launch</li>
+    </ul>
+  </aside>
+</main>
+
+<dialog id="shareDlg">
+  <form method="dialog">
+    <h2 id="shareTitle">Share as text</h2>
+    <p id="shareHint">Copy this text and send it to a friend. They can paste it with Load from text.</p>
+    <textarea id="shareText" rows="7" spellcheck="false"></textarea>
+    <p id="shareError" class="status error"></p>
+    <div class="row">
+      <button type="button" id="shareCopy">Copy</button>
+      <button type="button" id="shareLoad" class="primary">Load this table</button>
+      <button value="close">Close</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="helpDlg">
+  <form method="dialog">
+    <h2>How Tinkertilt works</h2>
+    <p><b>Play:</b> pick a table and launch the ball. You get 3 balls, plus an extra ball at 50,000 and every 100,000 after. If a new ball drains in its first 7 seconds, you get it back.</p>
+    <p><b>Bonus:</b> targets add to your bonus, which you collect when the ball drains. Clear every drop tile, or light every glow lane, to raise the bonus multiplier (up to 5&times;).</p>
+    <p><b>Build:</b> pick a part from the list and click the table to place it. Drag parts to move them. Drag the dots on rails and arc rails to reshape them. <kbd>Q</kbd>/<kbd>E</kbd> turn, <kbd>F</kbd> mirrors, <kbd>D</kbd> copies, <kbd>Delete</kbd> removes, arrow keys nudge, <kbd>Ctrl+Z</kbd> undoes. Every table has one launcher; drag it to move it.</p>
+    <p><b>Saving:</b> Save keeps the table in this browser. Share as text gives you a line of text that holds the whole table.</p>
+    <ul id="partHelp" class="part-help"></ul>
+    <div class="row"><button value="close" class="primary">Got it</button></div>
+  </form>
+</dialog>
+
+<script src="src/core.js"></script>
+<script src="src/physics.js"></script>
+<script src="src/parts.js"></script>
+<script src="src/table.js"></script>
+<script src="src/samples.js"></script>
+<script src="src/game.js"></script>
+<script src="src/editor.js"></script>
+<script src="src/storage.js"></script>
+<script src="src/audio.js"></script>
+<script src="src/render.js"></script>
+<script src="src/main.js"></script>
+</body>
+</html>
