@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <title>Tinkertilt: build and play your own pinball tables</title>
+<meta name="claude:search" content="Tinkertilt is a pinball table builder and pinball game that runs in the browser. You place brass rails, paddles, thumpers, kickers, drop tiles, glow lanes, spinners and burrows on a table, test it, then play three-ball games for high scores. It looks like a wooden cabinet with a coloured playfield. Similar to classic pinball construction kits and table editors.">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -107,6 +108,16 @@
       <button type="button" id="shareCopy">Copy</button>
       <button type="button" id="shareLoad" class="primary">Load this table</button>
       <button value="close">Close</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="askDlg">
+  <form method="dialog">
+    <p id="askText"></p>
+    <div class="row">
+      <button value="yes" id="askYes" class="primary">Yes</button>
+      <button value="no">Cancel</button>
     </div>
   </form>
 </dialog>

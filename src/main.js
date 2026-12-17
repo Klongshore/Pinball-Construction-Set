@@ -473,25 +473,46 @@
     buildStatus('Started a blank table. Undo brings the old one back.');
   });
 
+  // Ask a yes/no question in a page dialog (browser confirm() is blocked in some frames).
+  function ask(message, yesLabel, then) {
+    const dlg = $('askDlg');
+    $('askText').textContent = message;
+    $('askYes').textContent = yesLabel;
+    dlg.returnValue = '';
+    dlg.addEventListener('close', function onClose() {
+      dlg.removeEventListener('close', onClose);
+      if (dlg.returnValue === 'yes') then();
+    });
+    dlg.showModal();
+  }
+
   $('saveBtn').addEventListener('click', () => {
     const exists = storage.listTables().some(r => r.name.toLowerCase() === app.table.name.toLowerCase());
-    if (exists && app.pick !== 'saved:' + app.table.name && !confirm('You already have a saved table called "' + app.table.name + '". Replace it?')) return;
+    if (exists && app.pick !== 'saved:' + app.table.name) {
+      ask('You already have a saved table called "' + app.table.name + '". Replace it?', 'Replace', saveNow);
+    } else saveNow();
+  });
+
+  function saveNow() {
     if (storage.saveTable(app.table)) {
       app.pick = 'saved:' + app.table.name;
       saveDraft();
       afterTableChange();
       buildStatus('Saved "' + app.table.name + '" in this browser.');
     } else buildStatus('Could not save. This browser may have storage turned off or full.', true);
-  });
+  }
 
   $('deleteSavedBtn').addEventListener('click', () => {
-    if (!confirm('Delete the saved copy of "' + app.table.name + '"? The table stays open here.')) return;
+    ask('Delete the saved copy of "' + app.table.name + '"? The table stays open here.', 'Delete', deleteNow);
+  });
+
+  function deleteNow() {
     storage.deleteTable(app.table.name);
     app.pick = 'draft';
     saveDraft();
     afterTableChange();
     buildStatus('Deleted the saved copy.');
-  });
+  }
 
   function openShare(importing) {
     $('shareTitle').textContent = importing ? 'Load from text' : 'Share as text';
@@ -509,8 +530,16 @@
   $('shareCopy').addEventListener('click', () => {
     const text = $('shareText').value;
     const done = () => { $('shareError').classList.remove('error'); $('shareError').textContent = 'Copied.'; };
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, () => { $('shareText').select(); document.execCommand('copy'); done(); });
-    else { $('shareText').select(); document.execCommand('copy'); done(); }
+    const fallback = () => {
+      let ok = false;
+      try { $('shareText').select(); ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      if (ok) done();
+      else { $('shareError').classList.remove('error'); $('shareError').textContent = 'The text is selected. Copy it with Ctrl+C or your menu.'; }
+    };
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback);
+      else fallback();
+    } catch (e) { fallback(); }
   });
   $('shareLoad').addEventListener('click', () => {
     const r = T.Table.decode($('shareText').value);
